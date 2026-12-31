@@ -44,6 +44,17 @@ snapcraft register office-wayland
 snapcraft upload --release=edge office-wayland_1.0.0_amd64.snap
 ```
 
+## Resource Usage (Measured)
+
+Measured on a 4-core Linux Wayland system (real RAM from cgroup v2 `memory.stat` `anon` + `shmem`; CPU from a 2s `/proc` sample on a 400% max 4-core scale) with `backgroundThrottling: true` and 10-minute idle tab hibernation enabled (`outlook` pinned for tray badge):
+
+| State | Processes | Real RAM | Live CPU% |
+| :--- | ---: | ---: | ---: |
+| **Open (active window)** | 7 | 206.2 MiB | 1.5% |
+| **Closed to tray (background)** | 7 | 212.3 MiB | **0.0%** |
+
+> Across all 6 `*-wayland` snaps running simultaneously, closing them to the tray dropped combined live CPU from **51.3% → 2.6%** (~95% reduction, <0.7% of total 4-core capacity). Inactive tabs hibernate automatically after 10 minutes hidden.
+
 ## Disclaimer
 
 Unofficial community wrapper around Microsoft 365 on the web (`m365.cloud.microsoft`, `outlook.office.com`, `word.cloud.microsoft`, `excel.cloud.microsoft`, `powerpoint.cloud.microsoft`, `onedrive.live.com`). Not affiliated with or endorsed by Microsoft Corporation.

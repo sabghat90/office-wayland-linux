@@ -77,6 +77,10 @@ let mainWindow = null;
 let titlebarView = null;
 let appView = null;
 const tabViews = new Map();
+const tabHibernateTimers = new Map();
+const tabLastUrls = new Map();
+const TAB_HIBERNATE_MS = 10 * 60 * 1000;
+const PINNED_TABS = new Set(['outlook']);
 let tray = null;
 let baseTrayIcon = null;
 let badgeTrayIcon = null;
@@ -231,7 +235,7 @@ function setAlwaysOnTop(enabled) {
 
 function createTabView(key) {
   const view = new WebContentsView({
-    webPreferences: { partition: 'persist:office', contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true, backgroundThrottling: false },
+    webPreferences: { partition: 'persist:office', contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true, backgroundThrottling: true },
   });
   view.webContents.on('did-finish-load', () => { view.webContents.setZoomFactor(zoomFactor); if (view === appView) { scheduleLayout(); sendTitlebarState(); } });
   view.webContents.on('did-navigate', () => { if (view === appView) sendTitlebarState(); });
@@ -275,16 +279,41 @@ function createTabView(key) {
   });
   mainWindow.contentView.addChildView(view);
   tabViews.set(key, view);
-  view.webContents.loadURL(OFFICE_APPS[key].url);
+  view.webContents.loadURL(tabLastUrls.get(key) || OFFICE_APPS[key].url);
   return view;
+}
+
+function clearHibernateTimer(key) {
+  const t = tabHibernateTimers.get(key);
+  if (t) { clearTimeout(t); tabHibernateTimers.delete(key); }
+}
+
+function hibernateTab(key) {
+  clearHibernateTimer(key);
+  if (key === activeApp || PINNED_TABS.has(key)) return;
+  const view = tabViews.get(key);
+  if (!view) return;
+  tabViews.delete(key);
+  try {
+    if (!view.webContents.isDestroyed()) {
+      const currentUrl = view.webContents.getURL();
+      if (currentUrl && isAllowedUrl(currentUrl)) tabLastUrls.set(key, currentUrl);
+    }
+  } catch {}
+  try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.removeChildView(view); } catch {}
+  try { if (!view.webContents.isDestroyed()) view.webContents.close(); } catch {}
 }
 
 function showTabView(key) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  clearHibernateTimer(key);
   const view = tabViews.has(key) ? tabViews.get(key) : createTabView(key);
   appView = view;
   for (const [k, v] of tabViews.entries()) {
     if (v && !v.webContents.isDestroyed()) v.setVisible(k === key);
+    if (k !== key && !PINNED_TABS.has(k) && !tabHibernateTimers.has(k)) {
+      tabHibernateTimers.set(k, setTimeout(() => hibernateTab(k), TAB_HIBERNATE_MS));
+    }
   }
   scheduleLayout();
 }
