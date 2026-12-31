@@ -1,7 +1,12 @@
 name: office-wayland
+title: Microsoft 365 Wayland
 base: core24
 version: "1.0.0"
 summary: Unofficial Microsoft 365 (Office) desktop client for Linux on Wayland
+icon: snap/gui/icon.png
+source-code: https://github.com/sabghat90/office-wayland-linux
+issues: https://github.com/sabghat90/office-wayland-linux/issues
+website: https://github.com/sabghat90/office-wayland-linux
 description: |
   A lightweight, unofficial Electron wrapper for Microsoft 365 (Home, Outlook,
   Word, Excel, PowerPoint, and OneDrive) built for Linux Wayland desktops with
