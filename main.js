@@ -250,7 +250,26 @@ function createTabView(key) {
   });
   view.webContents.setUserAgent(buildUserAgent(view.webContents.getUserAgent()));
   view.webContents.setWindowOpenHandler(({ url }) => {
-    if (isAllowedUrl(url)) return { action: 'allow' };
+    if (isAllowedUrl(url)) {
+      if (/login\.(microsoftonline|live)\.com/i.test(url)) {
+        return { action: 'allow' };
+      }
+      const matchTab = /outlook\.(office|live)\.com/i.test(url) ? 'outlook'
+        : /word\.cloud\.microsoft/i.test(url) ? 'word'
+        : /excel\.cloud\.microsoft/i.test(url) ? 'excel'
+        : /powerpoint\.cloud\.microsoft/i.test(url) ? 'powerpoint'
+        : /onedrive\.live\.com/i.test(url) ? 'onedrive'
+        : /m365\.cloud\.microsoft/i.test(url) ? 'home'
+        : null;
+      if (matchTab) {
+        switchOfficeApp(matchTab);
+        const tv = tabViews.get(matchTab);
+        if (tv && !tv.webContents.isDestroyed()) tv.webContents.loadURL(url);
+      } else {
+        view.webContents.loadURL(url);
+      }
+      return { action: 'deny' };
+    }
     shell.openExternal(url).catch((err) => console.error('[office-wayland] openExternal failed:', err.message));
     return { action: 'deny' };
   });
