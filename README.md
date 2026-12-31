@@ -12,6 +12,8 @@
 [![office-wayland](https://snapcraft.io/office-wayland/badge.svg)](https://snapcraft.io/office-wayland)
 [![office-wayland](https://snapcraft.io/office-wayland/trending.svg?name=0)](https://snapcraft.io/office-wayland)
 
+![Microsoft 365 Wayland screenshot](assets/screenshot.png)
+
 ## Features
 
 - **Built-in app switcher tabs** in the title bar: **Home · Outlook · Word · Excel · PowerPoint · OneDrive**
