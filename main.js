@@ -502,7 +502,7 @@ function createMainWindow() {
   layoutViews();
   titlebarView.webContents.loadFile(path.join(__dirname, 'titlebar.html'));
 
-  for (const ch of ['window:minimize', 'window:toggle-maximize', 'window:close', 'window:toggle-always-on-top', 'nav:back', 'nav:forward', 'nav:reload', 'office:switch']) {
+  for (const ch of ['window:minimize', 'window:toggle-maximize', 'window:close', 'window:toggle-always-on-top', 'nav:back', 'nav:forward', 'nav:reload', 'nav:open-external', 'office:switch']) {
     ipcMain.removeAllListeners(ch);
   }
   ipcMain.on('window:minimize', () => mainWindow && !mainWindow.isDestroyed() && mainWindow.minimize());
@@ -516,6 +516,7 @@ function createMainWindow() {
   ipcMain.on('nav:back', () => appView && appView.webContents.navigationHistory.canGoBack() && appView.webContents.navigationHistory.goBack());
   ipcMain.on('nav:forward', () => appView && appView.webContents.navigationHistory.canGoForward() && appView.webContents.navigationHistory.goForward());
   ipcMain.on('nav:reload', () => appView && appView.webContents.reload());
+  ipcMain.on('nav:open-external', () => { const u = appView && !appView.webContents.isDestroyed() ? appView.webContents.getURL() : ''; if (u && /^https?:\/\//i.test(u)) shell.openExternal(u).catch(() => {}); });
   ipcMain.on('office:switch', (_e, key) => switchOfficeApp(key));
 
   const sendMaxState = () => {
@@ -551,6 +552,7 @@ function createMainWindow() {
     if (input.key === '=' || input.key === '+') { event.preventDefault(); applyZoom(zoomFactor + ZOOM_STEP); }
     else if (input.key === '-') { event.preventDefault(); applyZoom(zoomFactor - ZOOM_STEP); }
     else if (input.key === '0') { event.preventDefault(); applyZoom(1.0); }
+    else if (/^[1-9]$/.test(input.key)) { const keys = Object.keys(OFFICE_APPS); const target = keys[Number(input.key) - 1]; if (target) { event.preventDefault(); switchOfficeApp(target); } }
   });
 
   appView.webContents.on('page-title-updated', (_e, title) => {
