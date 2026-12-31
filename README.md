@@ -14,6 +14,16 @@
 
 ![Microsoft 365 Wayland screenshot](assets/screenshot.png)
 
+## Why `office-wayland`?
+
+Many unofficial Linux Electron wrappers default to XWayland (causing blurry text on fractional scaling), stay on older bases (`core18`/`core20`/`core22`), inject brittle CSS/JS into the page, or burn CPU in the background. `office-wayland` is built differently:
+
+- **Native Wayland (no XWayland blur):** Launches with `--ozone-platform=wayland` (falls back gracefully on X11) on `core24` + `extensions: [gnome]` for crisp rendering at 125%/150% scaling.
+- **Zero DOM injection:** Uses Electron 37's `BaseWindow` + separate `WebContentsView`s — **0** calls to `executeJavaScript` or `insertCSS` — so Microsoft 365 updates won't break the app.
+- **Hardened & strictly confined:** Snap `confinement: strict` on Ubuntu 24.04 (`core24`), plus renderer hardening (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`), explicit host allowlist (`ALLOWED_HOST_SUFFIXES`), and explicit permission allowlist (`ALLOWED_PERMISSIONS`). External links open safely in your default browser.
+- **Low background CPU & smart RAM:** `backgroundThrottling: true` cuts idle CPU when hidden in the tray, and inactive Office tabs automatically hibernate after 10 minutes while keeping `outlook` pinned for your unread badge.
+- **Lean, modern package:** Trimmed Electron 37.10.3 build (~**102 MB** `.snap`) sharing the host `gnome-46-2404` and `mesa-2404` runtimes.
+
 ## Features
 
 - **Built-in app switcher tabs** in the title bar: **Home · Outlook · Word · Excel · PowerPoint · OneDrive**

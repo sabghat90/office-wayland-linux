@@ -8,14 +8,22 @@ source-code: https://github.com/sabghat90/office-wayland-linux
 issues: https://github.com/sabghat90/office-wayland-linux/issues
 website: https://github.com/sabghat90/office-wayland-linux
 description: |
-  A lightweight, unofficial Electron wrapper for Microsoft 365 (Home, Outlook,
-  Word, Excel, PowerPoint, and OneDrive) built for Linux Wayland desktops with
-  zero DOM injection.
+  A lightweight, unofficial Electron 37 desktop client for Microsoft 365 (Home,
+  Outlook, Word, Excel, PowerPoint, and OneDrive) built for native Linux Wayland
+  — crisp at fractional scaling (no XWayland blur) with zero DOM injection.
+
+  Why it stands out:
+  - Native Wayland (--ozone-platform=wayland) with X11 fallback on core24 + gnome
+  - Zero DOM injection (BaseWindow + separate WebContentsViews)
+  - Hardened security: strict confinement, sandboxed renderers, contextIsolation,
+    and explicit host & permission allowlists
+  - Low background usage: backgroundThrottling enabled + 10-min idle tab
+    hibernation with Outlook pinned (measured: 1.5% open -> 0.0% CPU tray)
+  - Lean ~102 MB trimmed build sharing host GNOME & Mesa runtimes
 
   Features:
   - Quick switcher tabs for Home, Outlook, Word, Excel, PowerPoint & OneDrive
-  - Native Wayland support with GNOME-style right-side window controls
-  - Unread count badge for Outlook, always-on-top pin, keep screen awake, zoom
+  - Unread Outlook badge, always-on-top pin, keep screen awake & persistent zoom
 
   Install:
     sudo snap install office-wayland
