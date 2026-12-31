@@ -9,6 +9,9 @@
 
 [![Get it from the Snap Store](https://snapcraft.io/en/light/install.svg)](https://snapcraft.io/office-wayland)
 
+[![office-wayland](https://snapcraft.io/office-wayland/badge.svg)](https://snapcraft.io/office-wayland)
+[![office-wayland](https://snapcraft.io/office-wayland/trending.svg?name=0)](https://snapcraft.io/office-wayland)
+
 ## Features
 
 - **Built-in app switcher tabs** in the title bar: **Home · Outlook · Word · Excel · PowerPoint · OneDrive**
