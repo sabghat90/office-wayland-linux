@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Microsoft 365 Wayland
+Comment=Unofficial Microsoft 365 (Office) desktop client for Linux
+Exec=office-wayland %U
+Icon=${SNAP}/usr/share/icons/hicolor/256x256/apps/office-wayland.png
+Terminal=false
+Type=Application
+Categories=Office;Network;
+StartupWMClass=office-wayland
