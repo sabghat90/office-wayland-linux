@@ -7,9 +7,7 @@
 ![Snap](https://img.shields.io/badge/snap-core24%20%7C%20strict-82BEA0)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-<a href="https://snapcraft.io/office-wayland">
-  <img alt="Get it from the Snap Store" src="https://snapcraft.io/en/dark/install.svg" />
-</a>
+[![Get it from the Snap Store](https://snapcraft.io/en/dark/install.svg)](https://snapcraft.io/office-wayland)
 
 ## Features
 
