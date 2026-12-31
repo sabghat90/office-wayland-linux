@@ -76,6 +76,7 @@ const ZOOM_STEP = 0.1;
 let mainWindow = null;
 let titlebarView = null;
 let appView = null;
+const tabViews = new Map();
 let tray = null;
 let baseTrayIcon = null;
 let badgeTrayIcon = null;
@@ -228,19 +229,62 @@ function setAlwaysOnTop(enabled) {
   updateTrayMenu();
 }
 
+function createTabView(key) {
+  const view = new WebContentsView({
+    webPreferences: { partition: 'persist:office', contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true, backgroundThrottling: false },
+  });
+  view.webContents.on('did-finish-load', () => { view.webContents.setZoomFactor(zoomFactor); if (view === appView) { scheduleLayout(); sendTitlebarState(); } });
+  view.webContents.on('did-navigate', () => { if (view === appView) sendTitlebarState(); });
+  view.webContents.on('did-navigate-in-page', () => { if (view === appView) sendTitlebarState(); });
+  view.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || (!input.control && !input.meta)) return;
+    if (input.key === '=' || input.key === '+') { event.preventDefault(); applyZoom(zoomFactor + ZOOM_STEP); }
+    else if (input.key === '-') { event.preventDefault(); applyZoom(zoomFactor - ZOOM_STEP); }
+    else if (input.key === '0') { event.preventDefault(); applyZoom(1.0); }
+    else if (/^[1-9]$/.test(input.key)) { const keys = Object.keys(OFFICE_APPS); const target = keys[Number(input.key) - 1]; if (target) { event.preventDefault(); switchOfficeApp(target); } }
+  });
+  view.webContents.on('page-title-updated', (_e, title) => {
+    const clean = title || 'Microsoft 365';
+    if (view === appView && mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle(clean);
+    if (key === 'outlook' || view === appView) updateUnreadIndicator(clean);
+  });
+  view.webContents.setUserAgent(buildUserAgent(view.webContents.getUserAgent()));
+  view.webContents.setWindowOpenHandler(({ url }) => {
+    if (isAllowedUrl(url)) return { action: 'allow' };
+    shell.openExternal(url).catch((err) => console.error('[office-wayland] openExternal failed:', err.message));
+    return { action: 'deny' };
+  });
+  mainWindow.contentView.addChildView(view);
+  tabViews.set(key, view);
+  view.webContents.loadURL(OFFICE_APPS[key].url);
+  return view;
+}
+
+function showTabView(key) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const view = tabViews.has(key) ? tabViews.get(key) : createTabView(key);
+  appView = view;
+  for (const [k, v] of tabViews.entries()) {
+    if (v && !v.webContents.isDestroyed()) v.setVisible(k === key);
+  }
+  scheduleLayout();
+}
+
 function switchOfficeApp(key) {
   if (!OFFICE_APPS[key]) return;
   activeApp = key;
+  showTabView(key);
   saveState();
   sendTitlebarState();
   buildAppMenu();
   updateTrayMenu();
-  if (appView && !appView.webContents.isDestroyed()) appView.webContents.loadURL(OFFICE_APPS[key].url);
 }
 
 function applyZoom(nextZoom) {
   zoomFactor = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(nextZoom * 100) / 100));
-  if (appView && !appView.webContents.isDestroyed()) appView.webContents.setZoomFactor(zoomFactor);
+  for (const v of tabViews.values()) {
+    if (v && !v.webContents.isDestroyed()) v.webContents.setZoomFactor(zoomFactor);
+  }
   saveState();
 }
 
@@ -486,20 +530,8 @@ function createMainWindow() {
     },
   });
 
-  appView = new WebContentsView({
-    webPreferences: {
-      partition: 'persist:office',
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      spellcheck: true,
-      backgroundThrottling: false,
-    },
-  });
-
   mainWindow.contentView.addChildView(titlebarView);
-  mainWindow.contentView.addChildView(appView);
-  layoutViews();
+  showTabView(activeApp);
   titlebarView.webContents.loadFile(path.join(__dirname, 'titlebar.html'));
 
   for (const ch of ['window:minimize', 'window:toggle-maximize', 'window:close', 'window:toggle-always-on-top', 'nav:back', 'nav:forward', 'nav:reload', 'nav:open-external', 'office:switch']) {
@@ -543,52 +575,11 @@ function createMainWindow() {
   });
 
   titlebarView.webContents.once('did-finish-load', () => { scheduleLayout(); sendMaxState(); sendTitlebarState(); });
-  appView.webContents.on('did-finish-load', () => { appView.webContents.setZoomFactor(zoomFactor); scheduleLayout(); sendTitlebarState(); });
-  appView.webContents.on('did-navigate', sendTitlebarState);
-  appView.webContents.on('did-navigate-in-page', sendTitlebarState);
-
-  appView.webContents.on('before-input-event', (event, input) => {
-    if (input.type !== 'keyDown' || (!input.control && !input.meta)) return;
-    if (input.key === '=' || input.key === '+') { event.preventDefault(); applyZoom(zoomFactor + ZOOM_STEP); }
-    else if (input.key === '-') { event.preventDefault(); applyZoom(zoomFactor - ZOOM_STEP); }
-    else if (input.key === '0') { event.preventDefault(); applyZoom(1.0); }
-    else if (/^[1-9]$/.test(input.key)) { const keys = Object.keys(OFFICE_APPS); const target = keys[Number(input.key) - 1]; if (target) { event.preventDefault(); switchOfficeApp(target); } }
-  });
-
-  appView.webContents.on('page-title-updated', (_e, title) => {
-    const clean = title || 'Microsoft 365';
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle(clean);
-    updateUnreadIndicator(clean);
-  });
-
-  appView.webContents.setUserAgent(buildUserAgent(appView.webContents.getUserAgent()));
-  appView.webContents.setWindowOpenHandler(({ url }) => {
-    if (isAllowedUrl(url)) {
-      return {
-        action: 'allow',
-        overrideBrowserWindowOptions: {
-          width: 1100,
-          height: 760,
-          icon: ICON_PATH,
-          autoHideMenuBar: true,
-          webPreferences: {
-            partition: 'persist:office',
-            contextIsolation: true,
-            nodeIntegration: false,
-            sandbox: true,
-          },
-        },
-      };
-    }
-    shell.openExternal(url).catch((err) => console.error('[office-wayland] openExternal failed:', err.message));
-    return { action: 'deny' };
-  });
 
   if (state.maximized && !launchMinimized) mainWindow.maximize();
 
   buildAppMenu();
   createTray();
-  appView.webContents.loadURL(OFFICE_APPS[activeApp].url);
 }
 
 if (!app.requestSingleInstanceLock()) {
